@@ -2,11 +2,11 @@
 
 Пульт для Android 8 и новее. ИК-команды работают без интернета. Проекторы с PJLink и принтеры с IPP подключаются по локальной сети.
 
-[![Скачать APK 1.3.0](docs/readme/download.svg)](https://github.com/kittkanev/Remote-Luno/releases/download/v1.3.0/Remote-Luno-1.3.0.apk)
+[![Скачать APK 1.4.0](docs/readme/download.svg)](https://github.com/kittkanev/Remote-Luno/releases/download/v1.4.0/Remote-Luno-1.4.0.apk)
 
 [Все версии](https://github.com/kittkanev/Remote-Luno/releases) · [Руководство](docs/REFERENCE.md) · [Сборка](#сборка)
 
-Версия 1.3.0 выпущена как предрелиз. APK устанавливается поверх 1.2.0. Тесты протоколов прошли; печать на физическом принтере ещё не проверена.
+APK устанавливается поверх официальной 1.3.x без удаления приложения. При переходе со старого приватного канала скачай 1.4.0 вручную. После этого раздел «Обновления» работает без GitHub-токена. Автопроверка и скачивание выполняются, пока приложение открыто; установку подтверждает пользователь.
 
 ## Подключение
 
@@ -17,5 +17,6 @@
 ## Сборка
 
 Скрипт: [tools/build.sh](tools/build.sh). Нужны Android SDK 35, Build Tools, компилятор Java и собственный ключ подписи. Пути передаются через `ANDROID_PLATFORM_JAR`, `ANDROID_BUILD_TOOLS`, `LUNO_KEYSTORE` и `LUNO_KEY_PASS_FILE`. Для ECJ также укажи `ECJ_JAR`.
+Проверка канала обновлений: [tools/test-public-update.sh](tools/test-public-update.sh).
 
-[Исходники](src/) · [Тесты](tests/) · [Лицензия каталога ИК](assets/IRDB-LICENSE.txt)
+[Исходники](src/) · [Тесты](tests/) · [Лицензия 0BSD](LICENSE) · [Сторонние данные](THIRD_PARTY.md)

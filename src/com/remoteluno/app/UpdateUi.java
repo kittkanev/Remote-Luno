@@ -5,19 +5,18 @@ import android.content.*;
 import android.net.*;
 import android.os.*;
 import android.provider.Settings;
-import android.text.InputType;
 import android.widget.*;
 import java.util.concurrent.TimeUnit;
 
 final class UpdateUi {
-    private static final long INTERVAL=TimeUnit.HOURS.toMillis(6);
+    private static final long INTERVAL=TimeUnit.HOURS.toMillis(6), RETRY=TimeUnit.MINUTES.toMillis(15);
     private final Activity host;
     private final UpdateClient client;
     private final java.util.concurrent.ExecutorService worker=java.util.concurrent.Executors.newSingleThreadExecutor();
     private final Handler ui=new Handler(Looper.getMainLooper());
     private boolean busy,foreground,registered,ready;
-    private String status="Проверка обновлений выключена, пока нет токена.";
-    private UpdateClient.Release release;
+    private String status="Готово к проверке обновлений.";
+    private PublicUpdate.Release release;
     private TextView statusView;
     private AlertDialog panel;
     private final Runnable timer=()->automatic();
@@ -46,9 +45,12 @@ final class UpdateUi {
     void close(){stop();worker.shutdownNow();}
     private void automatic(){
         ui.removeCallbacks(timer);
-        if(!foreground||!client.hasToken())return;
-        if(!client.settings.getBoolean("auto",false))return;
-        long age=System.currentTimeMillis()-client.settings.getLong("last",0);
+        if(!foreground)return;
+        if(!client.settings.getBoolean("auto",true))return;
+        long now=System.currentTimeMillis();
+        long retry=client.settings.getLong("retry-at",0)-now;
+        if(retry>0&&retry<=RETRY){ui.postDelayed(timer,retry);return;}
+        long age=now-client.settings.getLong("last",0);
         if(age<0||age>=INTERVAL) {
             ConnectivityManager cm=host.getSystemService(ConnectivityManager.class);
             Network n=cm==null?null:cm.getActiveNetwork();
@@ -62,22 +64,13 @@ final class UpdateUi {
         int p=(int)(18*host.getResources().getDisplayMetrics().density);stack.setPadding(p,0,p,p);
         ScrollView scroll=new ScrollView(host);scroll.addView(stack);
         TextView instructions=new TextView(host);
-        instructions.setText("Remote-Luno приватный. Создай fine-grained токен GitHub только для Remote-Luno, с правом Contents: Read-only, и введи его здесь. Не отправляй в чат. Android всегда просит подтвердить установку.");
+        instructions.setText("Проверка и скачивание из GitHub работают без аккаунта и токена. Автопроверка запускается, пока приложение открыто. Установку нужно подтвердить в Android.");
         stack.addView(instructions);
         statusView=new TextView(host);statusView.setPadding(0,p/2,0,p/2);stack.addView(statusView);
-        button(stack,client.hasToken()?"Заменить токен":"Добавить токен",()->editToken());
-        if(client.hasToken()){
-            button(stack,"Удалить токен",()->{
-                try {client.saveToken("");client.settings.edit().remove("last").putBoolean("auto",false).apply();
-                    release=null; setStatus("Токен удалён. Автопроверка выключена.");}
-                catch(Exception e){setStatus("Не удалось удалить токен.");}
-                panel.dismiss();show();
-            });
-        }
         Switch auto=new Switch(host);auto.setText("Автопроверка и скачивание при интернете");auto.setPadding(0,p/2,0,p/2);
-        auto.setEnabled(client.hasToken());auto.setChecked(client.settings.getBoolean("auto",false));
+        auto.setChecked(client.settings.getBoolean("auto",true));
         auto.setOnCheckedChangeListener((b,on)->{
-            client.settings.edit().putBoolean("auto",on).remove("last").apply();
+            client.settings.edit().putBoolean("auto",on).remove("last").remove("retry-at").apply();
             if(on)automatic();else ui.removeCallbacks(timer);
         });
         stack.addView(auto);
@@ -90,49 +83,42 @@ final class UpdateUi {
         });
         panel=new AlertDialog.Builder(host).setTitle("Обновления").setView(scroll).setNegativeButton("Закрыть",null).create();
         panel.show();
-        setStatus(ready?"APK готов. Нажми «Установить скачанный APK».":client.hasToken()&&!busy?"Проверка доступна.":status);
+        setStatus(ready?"APK готов. Нажми «Установить скачанный APK».":status);
     }
     private void button(LinearLayout parent,String title,Runnable run){
         Button b=new Button(host);b.setAllCaps(false);b.setText(title);Glass.button(b);b.setOnClickListener(v->run.run());parent.addView(b);
     }
-    private void editToken(){
-        EditText token=new EditText(host);token.setSingleLine(true);token.setHint("github_pat_…");
-        token.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        token.setSaveEnabled(false);
-        new AlertDialog.Builder(host).setTitle("Токен только для чтения").setView(token).setNegativeButton("Отмена",null)
-           .setPositiveButton("Сохранить",(d,n)->{
-               String t=token.getText().toString().trim();token.setText("");
-               if(!t.startsWith("github_pat_")) {setStatus("Используй fine-grained токен GitHub (github_pat_…).");return;}
-               try {client.saveToken(t);client.settings.edit().remove("last").apply(); release=null;
-                   panel.dismiss();show();check(false);}
-               catch(Exception e){setStatus("Не удалось сохранить токен в Android Keystore.");}
-           }).show();
-    }
     private void check(boolean auto){
         if(busy)return;
-        if(!client.hasToken()){setStatus("Для проверки приватного релиза нужен токен чтения.");return;}
         busy=true;
         if(!auto)setStatus("Проверяю GitHub…");
         worker.execute(()->{
-            String message;UpdateClient.Release latest=null;boolean installed=false; boolean success=false;
+            String message;PublicUpdate.Release latest=null;boolean installed=false; boolean success=false;
             try {
-                latest=client.lookup();success=true;
+                latest=client.lookup();
                 if(latest==null)message="Обновлений нет.";
-                else if(auto && client.settings.getBoolean("auto",false)){
+                else if(auto && client.settings.getBoolean("auto",true)){
                     client.download(latest);installed=true;
                     message="Remote Luno "+latest.version+" скачан. Подтверди установку в разделе «Обновления».";
                 }else message="Есть версия "+latest.version+". Нажми «Скачать найденное обновление».";
+                success=true;
             }catch(Exception e){
                 message=publicError(e);
             }
-            if(success)client.settings.edit().putLong("last",System.currentTimeMillis()).apply();
+            if(success){
+                android.content.SharedPreferences.Editor flags=client.settings.edit().remove("retry-at");
+                if(latest==null||installed)flags.putLong("last",System.currentTimeMillis());
+                else flags.remove("last");
+                flags.apply();
+            }else client.settings.edit().putLong("retry-at",System.currentTimeMillis()+RETRY).apply();
             final boolean downloaded=installed;
             final String feedback=message;
-            final UpdateClient.Release result=latest;
+            final PublicUpdate.Release result=latest;
             ui.post(()->{
                 if(host.isDestroyed())return;
                 busy=false;release=result;if(downloaded)ready=true;
                 if(!auto||downloaded||result!=null)setStatus(feedback);
+                if(foreground)automatic();
                 if(downloaded&&foreground)Toast.makeText(host,feedback,Toast.LENGTH_LONG).show();
             });
         });
@@ -140,7 +126,7 @@ final class UpdateUi {
     private void fetch(){
         if(busy)return;
         if(release==null){setStatus("Сначала проверь наличие новой версии.");return;}
-        UpdateClient.Release target=release;
+        PublicUpdate.Release target=release;
         busy=true;setStatus("Скачиваю и проверяю APK…");
         worker.execute(()->{
             boolean ok=false;String message;
@@ -179,10 +165,10 @@ final class UpdateUi {
             return "GitHub недоступен. Проверь интернет.";
         String m=e.getMessage();
         if(e instanceof java.io.IOException && m!=null &&
-            (m.startsWith("GitHub не дал доступ:")||m.startsWith("Сервер обновлений не ответил")||
+            (m.startsWith("GitHub ограничил")||m.startsWith("Сервер обновлений не ответил")||
              m.startsWith("В релизе нет")||m.startsWith("Релиз не содержит")||
              m.startsWith("APK не прошёл")||m.startsWith("Размер или SHA")))return m;
-        return "Не удалось проверить или скачать обновление. Проверь интернет и токен.";
+        return "Не удалось проверить или скачать обновление. Проверь интернет.";
     }
     private void setStatus(String text){status=text;if(statusView!=null)statusView.setText(text);}
 }

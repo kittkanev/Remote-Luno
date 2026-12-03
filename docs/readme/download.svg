@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="178" height="36" viewBox="0 0 178 36" role="img" aria-labelledby="title">
-  <title id="title">Скачать APK 1.3.0</title>
+  <title id="title">Скачать APK 1.4.0</title>
   <defs><linearGradient id="glass" x2="0" y2="1"><stop stop-color="#ffe2cc" stop-opacity=".42"/><stop offset="1" stop-color="#ba7050" stop-opacity=".12"/></linearGradient></defs>
   <rect x=".5" y=".5" width="177" height="35" rx="6" fill="#24201e"/>
   <rect x=".5" y=".5" width="177" height="35" rx="6" fill="url(#glass)" stroke="#d19a7b" stroke-opacity=".62"/>
   <path d="M17 11v12m-4-4 4 4 4-4" stroke="#ffdbc4" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="30" y="23" fill="#fff5ee" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="600">Скачать APK 1.3.0</text>
+  <text x="30" y="23" fill="#fff5ee" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="600">Скачать APK 1.4.0</text>
 </svg>
