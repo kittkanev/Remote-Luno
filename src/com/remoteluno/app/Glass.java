@@ -20,14 +20,14 @@ final class Glass {
         layers.addState(new int[]{-android.R.attr.state_enabled},
             surface(radius,0x33c6a691,new int[]{0x1af1d9ca,0x09ecad88,0x0ae7a278}));
         layers.addState(new int[]{android.R.attr.state_focused},
-            surface(radius,0xb9ffd1af,new int[]{0x68ffe6d5,0x35ef995c,0x30dd8653}));
+            surface(radius,0xb9ffd1af,new int[]{0x38ffe6d5,0x35ef995c,0x30dd8653}));
         layers.addState(new int[]{},
-            warm?surface(radius,0xa7ffc398,new int[]{0x70ffdeca,0x32f69e68,0x43f48d4d}):
-                 surface(radius,0x70e2ae90,new int[]{0x42fff1e5,0x20ddae92,0x29b67a5e}));
+            warm?surface(radius,0xa7ffc398,new int[]{0x55ffdeca,0x32f69e68,0x43f48d4d}):
+                 surface(radius,0x70e2ae90,new int[]{0x32fff1e5,0x20ddae92,0x29b67a5e}));
         GradientDrawable mask=new GradientDrawable();
         mask.setColor(Color.WHITE);
         mask.setCornerRadius(radius);
-        return new RippleDrawable(ColorStateList.valueOf(0x55ffe4cf),layers,mask);
+        return new RippleDrawable(ColorStateList.valueOf(0x18ff9758),layers,mask);
     }
     static void button(TextView b){
         float density=b.getResources().getDisplayMetrics().density;

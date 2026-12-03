@@ -23,7 +23,7 @@ import static android.view.ViewGroup.LayoutParams.*;
 
 public final class MainActivity extends Activity {
     private static final int BG=0xff0e0e11, SURFACE=0xff231b18, FG=0xfffff7ee,
-        MUTED=0xffd0c3ba, ACCENT=0xffffae75;
+        MUTED=0xffd0c3ba, ACCENT=0xffffbd91;
     private static final String[] CATEGORIES = {"", "Projector", "TVs", "Box", "A_V_receiver","DVD","Fan","Air_Purifiers"};
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private ConsumerIrManager ir;
