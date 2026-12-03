@@ -413,7 +413,19 @@ public final class MainActivity extends Activity {
         });
     }
     private void showHardware(){
-        PhoneModel device=PhoneModel.identify(Build.MANUFACTURER,Build.MODEL);
+        PhoneModel preliminary=PhoneModel.identify(Build.MANUFACTURER,Build.MODEL);
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Совместимость телефона")
+            .setMessage(hardwareDetails(preliminary)).setPositiveButton("ОК",null).show();
+        worker.execute(()->{
+            try(InputStream catalog=getAssets().open("phone-models.tsv.gz")){
+                PhoneModel resolved=PhoneModel.identify(Build.BRAND,Build.MANUFACTURER,Build.DEVICE,Build.MODEL,catalog);
+                runOnUiThread(()->{
+                    if(!isDestroyed()&&dialog.isShowing())dialog.setMessage(hardwareDetails(resolved));
+                });
+            }catch(IOException ignored){}
+        });
+    }
+    private String hardwareDetails(PhoneModel device){
         String message=device.name+" · Android "+Build.VERSION.RELEASE+
             (device.code.isEmpty()?"":"\nКод модели: "+device.code)+"\n\n";
         if(hasEmitter){
@@ -424,9 +436,7 @@ public final class MainActivity extends Activity {
                     message+="\n"+r.getMinFrequency()+"–"+r.getMaxFrequency()+" Гц";
             }catch(RuntimeException ignored){}
         }else message+="Прошивка не предоставила приложению ИК-передатчик. Лаборатория, печать и PJLink доступны без него.";
-        new AlertDialog.Builder(this).setTitle("Совместимость телефона")
-            .setMessage(message+"\n\nОтправка ИК не получает ответа от техники. Марку и модель можно искать по записи пульта или запросить у проектора по PJLink.")
-            .setPositiveButton("ОК",null).show();
+        return message+"\n\nОтправка ИК не получает ответа от техники. Модель проектора можно запросить по PJLink.";
     }
     private void showHelp() {
         new AlertDialog.Builder(this).setTitle("Как пользоваться")

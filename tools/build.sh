@@ -10,7 +10,7 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work"/{cls,dex,test} dist
 mkdir -p "$work/assets"
-cp assets/IRDB-LICENSE.txt assets/IRDB-REVISION.txt "$work/assets/"
+cp assets/IRDB-LICENSE.txt assets/IRDB-REVISION.txt assets/phone-models.tsv.gz assets/PHONE-MODELS-SOURCE.txt "$work/assets/"
 if [[ -f assets/catalog.tsv ]]; then
   cp assets/catalog.tsv "$work/assets/"
 else
@@ -27,7 +27,7 @@ java -cp "$work/test" com.remoteluno.app.PjLinkTest
 java -cp "$work/test" com.remoteluno.app.LabTest "$work/assets/catalog.tsv"
 java -cp "$work/test" com.remoteluno.app.UpdatePolicyTest
 java -cp "$work/test" com.remoteluno.app.IppTest
-java -cp "$work/test" com.remoteluno.app.PhoneModelTest
+java -cp "$work/test" com.remoteluno.app.PhoneModelTest assets/phone-models.tsv.gz
 compile -encoding UTF-8 -classpath "$ANDROID_PLATFORM_JAR" -d "$work/cls" src/com/remoteluno/app/*.java
 python3 - "$work/cls" "$work/classes.jar" <<'PY'
 from pathlib import Path
@@ -47,7 +47,7 @@ with zipfile.ZipFile(sys.argv[1],'a',zipfile.ZIP_DEFLATED) as z:
     assert z.testzip() is None
 PY
 "$ANDROID_BUILD_TOOLS/zipalign" -f -p 4 "$work/raw.apk" "$work/aligned.apk"
-"$ANDROID_BUILD_TOOLS/apksigner" sign --ks "$LUNO_KEYSTORE" --ks-key-alias "$alias_name" --ks-pass "file:$LUNO_KEY_PASS_FILE" --out dist/Remote-Luno-1.3.2.apk "$work/aligned.apk"
-"$ANDROID_BUILD_TOOLS/apksigner" verify --verbose --print-certs dist/Remote-Luno-1.3.2.apk
-"$ANDROID_BUILD_TOOLS/aapt2" dump badging dist/Remote-Luno-1.3.2.apk | head -40
-(cd dist; sha256sum Remote-Luno-1.3.2.apk > Remote-Luno-1.3.2.apk.sha256)
+"$ANDROID_BUILD_TOOLS/apksigner" sign --ks "$LUNO_KEYSTORE" --ks-key-alias "$alias_name" --ks-pass "file:$LUNO_KEY_PASS_FILE" --out dist/Remote-Luno-1.3.3.apk "$work/aligned.apk"
+"$ANDROID_BUILD_TOOLS/apksigner" verify --verbose --print-certs dist/Remote-Luno-1.3.3.apk
+"$ANDROID_BUILD_TOOLS/aapt2" dump badging dist/Remote-Luno-1.3.3.apk | head -40
+(cd dist; sha256sum Remote-Luno-1.3.3.apk > Remote-Luno-1.3.3.apk.sha256)

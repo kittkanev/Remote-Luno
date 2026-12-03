@@ -1,0 +1,9 @@
+Market names (factual device identifier-to-name index)
+Source: Google Play supported devices
+https://support.google.com/googleplay/answer/1727131
+CSV: https://storage.googleapis.com/play_public/supported_devices.csv
+Snapshot: 2026-12-03
+Source SHA-256: ca6452657b09ce40b23aead090aedd479ee9c41691afbac4c02a7592f9a6aca5
+Normalize and generate with tools/device_catalog.py.
+Only the device attributes needed for offline name matching are packaged.
+Not an exhaustive device list or evidence of device authenticity/IR support.
