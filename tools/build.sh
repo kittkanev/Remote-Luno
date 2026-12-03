@@ -46,7 +46,7 @@ with zipfile.ZipFile(sys.argv[1],'a',zipfile.ZIP_DEFLATED) as z:
     assert z.testzip() is None
 PY
 "$ANDROID_BUILD_TOOLS/zipalign" -f -p 4 "$work/raw.apk" "$work/aligned.apk"
-"$ANDROID_BUILD_TOOLS/apksigner" sign --ks "$LUNO_KEYSTORE" --ks-key-alias "$alias_name" --ks-pass "file:$LUNO_KEY_PASS_FILE" --out dist/Remote-Luno-1.3.0.apk "$work/aligned.apk"
-"$ANDROID_BUILD_TOOLS/apksigner" verify --verbose --print-certs dist/Remote-Luno-1.3.0.apk
-"$ANDROID_BUILD_TOOLS/aapt2" dump badging dist/Remote-Luno-1.3.0.apk | head -40
-(cd dist; sha256sum Remote-Luno-1.3.0.apk > Remote-Luno-1.3.0.apk.sha256)
+"$ANDROID_BUILD_TOOLS/apksigner" sign --ks "$LUNO_KEYSTORE" --ks-key-alias "$alias_name" --ks-pass "file:$LUNO_KEY_PASS_FILE" --out dist/Remote-Luno-1.3.1.apk "$work/aligned.apk"
+"$ANDROID_BUILD_TOOLS/apksigner" verify --verbose --print-certs dist/Remote-Luno-1.3.1.apk
+"$ANDROID_BUILD_TOOLS/aapt2" dump badging dist/Remote-Luno-1.3.1.apk | head -40
+(cd dist; sha256sum Remote-Luno-1.3.1.apk > Remote-Luno-1.3.1.apk.sha256)
