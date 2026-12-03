@@ -413,8 +413,9 @@ public final class MainActivity extends Activity {
         });
     }
     private void showHardware(){
-        String device=(Build.MANUFACTURER+" "+Build.MODEL).trim();
-        String message=device+" · Android "+Build.VERSION.RELEASE+"\n\n";
+        PhoneModel device=PhoneModel.identify(Build.MANUFACTURER,Build.MODEL);
+        String message=device.name+" · Android "+Build.VERSION.RELEASE+
+            (device.code.isEmpty()?"":"\nКод модели: "+device.code)+"\n\n";
         if(hasEmitter){
             message+="Системный ИК-передатчик доступен.";
             try{
