@@ -93,7 +93,7 @@ final class UpdateUi {
         setStatus(ready?"APK готов. Нажми «Установить скачанный APK».":client.hasToken()&&!busy?"Проверка доступна.":status);
     }
     private void button(LinearLayout parent,String title,Runnable run){
-        Button b=new Button(host);b.setAllCaps(false);b.setText(title);b.setOnClickListener(v->run.run());parent.addView(b);
+        Button b=new Button(host);b.setAllCaps(false);b.setText(title);Glass.button(b);b.setOnClickListener(v->run.run());parent.addView(b);
     }
     private void editToken(){
         EditText token=new EditText(host);token.setSingleLine(true);token.setHint("github_pat_…");

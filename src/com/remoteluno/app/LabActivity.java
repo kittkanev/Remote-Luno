@@ -14,7 +14,7 @@ import java.util.concurrent.*;
 
 public final class LabActivity extends Activity {
     private static final int IMPORT=91,EXPORT=92;
-    private static final int BG=0xff11131c, CARD=0xff212438, INK=0xfff0efff, BLUE=0xffbab5ff;
+    private static final int BG=0xff0e0e11, CARD=0xff231b18, INK=0xfffff7ee, BLUE=0xffffae75;
     private final ExecutorService io=Executors.newSingleThreadExecutor();
     private IrLab.Trace current,anchor;
     private TextView status, details, candidates;
@@ -39,7 +39,7 @@ public final class LabActivity extends Activity {
         scroll.addView(body);setContentView(scroll);
         button(body,"‹  К пульту",v->finish());
         show(body,"Лаборатория ИК",27,INK);
-        show(body,"Запиши кнопку на внешнем ИК-приёмнике и импортируй её. Телефон сам запись не снимает. Файлы анализируются локально и не передаются на технику.",14,0xffc1c5db);
+        show(body,"Запиши кнопку на внешнем ИК-приёмнике и импортируй её. Телефон сам запись не снимает. Файлы анализируются локально и не передаются на технику.",14,0xffd0c3ba);
         button(body,"Открыть файл .ir или CSV",v->pick());
         button(body,"Открыть пример InFocus",v->{
             IrSignal data=IrSignal.decode("NECext:874e:17e8");
@@ -56,7 +56,7 @@ public final class LabActivity extends Activity {
         button(body,"Убрать эталон A",v->{anchor=null;render();});
         button(body,"Сохранить текущие импульсы в CSV",v->export());
         show(body,"Марки и модели из каталога",19,INK);
-        candidates=show(body,"Сначала открой запись.",14,0xffc1c5db);
+        candidates=show(body,"Сначала открой запись.",14,0xffd0c3ba);
         candidates.setTextIsSelectable(true);
         render();
         io.execute(()->{
@@ -74,7 +74,7 @@ public final class LabActivity extends Activity {
         t.setPadding(0,dp(6),0,dp(6));parent.addView(t,new LinearLayout.LayoutParams(-1,-2));return t;
     }
     private void button(LinearLayout parent,String label,View.OnClickListener click){
-        Button b=new Button(this);b.setAllCaps(false);b.setText(label);b.setOnClickListener(click);
+        Button b=new Button(this);b.setAllCaps(false);b.setText(label);Glass.button(b);b.setOnClickListener(click);
         parent.addView(b,new LinearLayout.LayoutParams(-1,-2));
     }
     private void pick(){

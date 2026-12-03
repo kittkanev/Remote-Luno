@@ -22,8 +22,8 @@ import java.util.concurrent.*;
 import static android.view.ViewGroup.LayoutParams.*;
 
 public final class MainActivity extends Activity {
-    private static final int BG=0xff11131c, SURFACE=0xff1e2231, FG=0xfff2f1ff,
-        MUTED=0xffbec2d7, ACCENT=0xffb7b2ff, INK=0xff211d47;
+    private static final int BG=0xff0e0e11, SURFACE=0xff231b18, FG=0xfffff7ee,
+        MUTED=0xffd0c3ba, ACCENT=0xffffae75, INK=0xff25140c;
     private static final String[] CATEGORIES = {"", "Projector", "TVs", "Box", "A_V_receiver","DVD","Fan","Air_Purifiers"};
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private ConsumerIrManager ir;
@@ -86,7 +86,7 @@ public final class MainActivity extends Activity {
         TextView b=text(label,15,textColor);
         b.setGravity(Gravity.CENTER);b.setTypeface(null,Typeface.BOLD);
         b.setMinHeight(dp(48));b.setPadding(dp(13),dp(8),dp(13),dp(8));
-        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x337f7fbb),shape(color,15),null));
+        b.setBackground(Glass.ripple(dp(15),color==ACCENT));
         b.setFocusable(true);return b;
     }
     private void add(LinearLayout p,View v,int top) {
@@ -123,7 +123,10 @@ public final class MainActivity extends Activity {
         projectors.setOnClickListener(v->showNetworkProjector());
         TextView print=chip("Печать",SURFACE,ACCENT);
         shortcuts.addView(print,new LinearLayout.LayoutParams(0,WRAP_CONTENT,1));
-        print.setOnClickListener(v->pickPrint());
+        print.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Печать")
+            .setItems(new String[]{"Принтеры в локальной сети","Системная печать Android"},(d,n)->{
+                if(n==0)startActivity(new Intent(this,PrinterActivity.class));else pickPrint();
+            }).show());
         add(root,shortcuts,5);
 
         LinearLayout labRow=new LinearLayout(this);
@@ -192,7 +195,7 @@ public final class MainActivity extends Activity {
                 TextView row=recycled instanceof TextView?(TextView)recycled:text("",15,FG);
                 row.setText((favorites.contains(p.key)?"★ ":"")+p.title()+"\n"+Catalog.categoryName(p.category));
                 row.setPadding(dp(10),dp(8),dp(8),dp(8));row.setMinHeight(dp(53));
-                row.setBackgroundColor(selected==p?0xff2b3050:BG);
+                row.setBackgroundColor(selected==p?0xff3d261c:BG);
                 return row;
             }
         });
