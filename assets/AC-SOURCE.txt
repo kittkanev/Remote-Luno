@@ -1,0 +1,17 @@
+A/C offline catalog (SmartIR + Remote Luno).
+SmartIR by Vassilis Panos, MIT; notice in SMARTIR-LICENSE.txt.
+https://github.com/smartHomeHub/SmartIR/tree/3dca407e3c475b57c02c08b97ae521a4ef0bbf43/codes/climate
+The importer filters to valid Broadlink infrared profiles, normalizes labels and
+unpacks waveform timings. The dataset does not promise every model by a brand.
+Broadlink waveform format: https://github.com/mjg59/python-broadlink/issues/57
+Broadlink learned IR is replayed at 38 kHz; the source packets do not encode carrier.
+
+Rovex profiles are trials, not brand-wide compatibility claims:
+- YKR-H/102E and YKR-P/002E are catalogued as Electra protocol remote models:
+  https://github.com/crankyoldgit/IRremoteESP8266/blob/master/SupportedProtocols.md
+  https://github.com/crankyoldgit/IRremoteESP8266/blob/master/src/ir_Electra.h
+  https://github.com/crankyoldgit/IRremoteESP8266/blob/master/src/ir_Electra.cpp
+- Reported remote/model pairings for Rovex:
+  https://manualika.com/ru/datasheets/ykr-h-102e-remote-control-compatibility.htm
+  https://manualika.com/ru/datasheets/ykr-p-002e-remote-control-compatibility.htm
+- The generic AUX trial reuses SmartIR profile 1963 without relabelling it as confirmed.

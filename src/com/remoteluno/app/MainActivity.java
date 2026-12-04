@@ -31,6 +31,8 @@ public final class MainActivity extends Activity {
     private final Map<String,Catalog.Profile> byKey=new HashMap<>();
     private final Set<String> favorites=new HashSet<>();
     private Catalog.Profile selected;
+    private ProjectorCodes projectorCodes=ProjectorCodes.empty();
+    private TextView projectorIrStatus;
     private SharedPreferences prefs;
     private LinearLayout root, actionPanel;
     private TextView profileName, mode, state, listTitle, star, help;
@@ -47,7 +49,7 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle bundle) {
         super.onCreate(bundle);
         prefs=getSharedPreferences("controls",MODE_PRIVATE);
-        updates=new UpdateUi(this);
+        if(!getPackageName().endsWith(".preview"))updates=new UpdateUi(this);
         favorites.addAll(prefs.getStringSet("favorites",Collections.emptySet()));
         if(bundle!=null) favoritesOnly=bundle.getBoolean("favorite",false);
         build();
@@ -60,9 +62,15 @@ public final class MainActivity extends Activity {
             try {
                 List<Catalog.Profile> loaded=Catalog.load(new InputStreamReader(
                     getAssets().open("catalog.tsv"), StandardCharsets.UTF_8));
+                ProjectorCodes supplementary=ProjectorCodes.empty();
+                try{
+                    supplementary=ProjectorCodes.load(new InputStreamReader(
+                        getAssets().open("projector-controls.tsv"),StandardCharsets.UTF_8));
+                }catch(IOException ignored){/* Keep the basic catalog available. */}
+                final ProjectorCodes loadedProjectors=supplementary;
                 runOnUiThread(()->{
                     if(isDestroyed()) return;
-                    profiles=loaded;
+                    profiles=loaded;projectorCodes=loadedProjectors;
                     for(Catalog.Profile p:loaded) byKey.put(p.key,p);
                     selected=byKey.get(prefs.getString("profile",""));
                     renderSelection(); filter();
@@ -127,6 +135,12 @@ public final class MainActivity extends Activity {
             .setItems(new String[]{"Принтеры в локальной сети","Системная печать Android"},(d,n)->{
                 if(n==0)startActivity(new Intent(this,PrinterActivity.class));else pickPrint();
             }).show());
+        LinearLayout.LayoutParams acWidth=new LinearLayout.LayoutParams(0,WRAP_CONTENT,1);
+        acWidth.leftMargin=dp(6);
+        TextView ac=chip("Кондиционеры",SURFACE,ACCENT);
+        ac.setTextSize(13);ac.setPadding(dp(4),dp(8),dp(4),dp(8));
+        ac.setOnClickListener(v->startActivity(new Intent(this,AcActivity.class)));
+        shortcuts.addView(ac,acWidth);
         add(root,shortcuts,5);
 
         LinearLayout labRow=new LinearLayout(this);
@@ -144,8 +158,10 @@ public final class MainActivity extends Activity {
         hardware.setOnClickListener(v->showHardware());
         TextView update=chip("Обновления",SURFACE,ACCENT);
         update.setTextSize(13);update.setPadding(dp(4),dp(8),dp(4),dp(8));
-        labRow.addView(update,new LinearLayout.LayoutParams(0,WRAP_CONTENT,1));
-        update.setOnClickListener(v->updates.show());
+        if(updates!=null){
+            labRow.addView(update,new LinearLayout.LayoutParams(0,WRAP_CONTENT,1));
+            update.setOnClickListener(v->updates.show());
+        }
         add(root,labRow,5);
 
         LinearLayout card=vertical();card.setPadding(dp(14),dp(9),dp(14),dp(11));card.setBackground(shape(SURFACE,20));
@@ -237,7 +253,9 @@ public final class MainActivity extends Activity {
         star.setEnabled(selected!=null);
         star.setAlpha(selected==null?0.45f:1f);
         boolean discrete=selected!=null && selected.key.equals("manual-1");
+        List<ProjectorCodes.Command> extra=selected==null?Collections.emptyList():projectorCodes.forProfile(selected.key);
         mode.setText(selected==null?"Выбор профиля не отправляет команду.":
+            !extra.isEmpty()?"ИК-пульт проектора · кнопки зависят от модели":
             discrete?"Отдельные команды питания · InFocus IN5148HD":
             Catalog.categoryName(selected.category)+" · одна кнопка, как на пульте");
         actionPanel.removeAllViews(); powerButtons.clear();
@@ -255,8 +273,52 @@ public final class MainActivity extends Activity {
             sound.addView(volume("Громче",selected.up),new LinearLayout.LayoutParams(0,WRAP_CONTENT,1));
             add(actionPanel,sound,5);
         }
+        if(!extra.isEmpty()){
+            TextView more=chip("Меню и кнопки проектора",SURFACE,ACCENT);
+            more.setOnClickListener(v->showProjectorIr(extra));add(actionPanel,more,6);
+        }
         refreshButtons();
     }
+
+    private void showProjectorIr(List<ProjectorCodes.Command> commands){
+        ScrollView scroll=new ScrollView(this);
+        LinearLayout panel=vertical();
+        panel.setPadding(dp(14),dp(4),dp(14),dp(10));scroll.addView(panel);
+        TextView feedback=text(hasEmitter?"Направь ИК-передатчик телефона на проектор.":
+            "ИК-передатчик недоступен. Кнопки доступны только для просмотра.",14,MUTED);
+        feedback.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        projectorIrStatus=feedback;add(panel,feedback,0);
+        Map<String,ProjectorCodes.Command> remaining=new LinkedHashMap<>();
+        for(ProjectorCodes.Command command:commands)
+            if(!selected.key.equals("manual-1")||!command.isPower())remaining.put(command.id,command);
+        List<TextView> dialogButtons=new ArrayList<>();
+        String[][] groups={{"menu","up","exit"},{"left","ok","right"},{"back","down","source"}};
+        for(String[] group:groups){
+            LinearLayout row=new LinearLayout(this);
+            boolean populated=false;
+            for(String key:group){
+                ProjectorCodes.Command c=remaining.remove(key);
+                View cell;
+                if(c!=null){cell=projectorButton(c,dialogButtons);populated=true;}
+                else cell=new Space(this);
+                LinearLayout.LayoutParams width=new LinearLayout.LayoutParams(0,WRAP_CONTENT,1);
+                width.rightMargin=dp(3);row.addView(cell,width);
+            }
+            if(populated)add(panel,row,4);
+        }
+        for(ProjectorCodes.Command command:remaining.values())add(panel,projectorButton(command,dialogButtons),4);
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(selected.title()).setView(scroll)
+            .setNegativeButton("Закрыть",null).create();
+        dialog.setOnDismissListener(d->{powerButtons.removeAll(dialogButtons);projectorIrStatus=null;});
+        dialog.show();refreshButtons();
+    }
+    private TextView projectorButton(ProjectorCodes.Command command,List<TextView> buttons){
+        TextView key=chip(command.label,SURFACE,ACCENT);
+        key.setTextSize(13);key.setPadding(dp(4),dp(6),dp(4),dp(6));
+        key.setOnClickListener(v->send(command.payload,command.isPower()));
+        buttons.add(key);powerButtons.add(key);return key;
+    }
+
     private TextView volume(String label,String payload){
         TextView b=chip(label,BG,ACCENT);
         if(payload.isEmpty()){b.setEnabled(false);b.setAlpha(.38f);b.setContentDescription(label+": нет команды для этого профиля");}
@@ -302,7 +364,7 @@ public final class MainActivity extends Activity {
                 message="Не удалось отправить ИК-команду. Проверь поддержку телефона и профиль.";
             }
             final String result=message;
-            runOnUiThread(()->{if(!isDestroyed()){state.setText(result);sending=false;refreshButtons();}});
+            runOnUiThread(()->{if(!isDestroyed()){state.setText(result);if(projectorIrStatus!=null)projectorIrStatus.setText(result);sending=false;refreshButtons();}});
         });
     }
     private void pickPrint(){
@@ -354,7 +416,7 @@ public final class MainActivity extends Activity {
             new PjLink.Action[]{PjLink.Action.MUTE,PjLink.Action.UNMUTE});
         addNetworkRow(panel,commands,ip,pass,result,dlg,new String[]{"Узнать производителя и модель"},
             new PjLink.Action[]{PjLink.Action.MANUFACTURER});
-        TextView info=text("Громкость ± доступна на поддерживаемых моделях PJLink Class 2. Для включения проектору нужен активный LAN в режиме ожидания.",13,MUTED);
+        TextView info=text("Громкость ± доступна на поддерживаемых моделях PJLink Class 2. Для включения нужен активный LAN в режиме ожидания. Меню и стрелки доступны через ИК-пульт, если они есть в выбранном профиле.",13,MUTED);
         add(panel,info,8);
         dlg.show();
         dlg.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);

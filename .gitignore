@@ -8,3 +8,6 @@
 *.pfx
 .env*
 **/pass.txt
+/assets/ac-index.tsv
+/assets/ac.lunoac
+__pycache__/
